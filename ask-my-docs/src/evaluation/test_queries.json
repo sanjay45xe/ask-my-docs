@@ -1,0 +1,24 @@
+{
+  "description": "Golden Q&A pairs for RAG pipeline evaluation. Replace these with questions specific to YOUR documents.",
+  "queries": [
+    {
+      "question": "What is the main topic of the uploaded documents?",
+      "ground_truth": "This should be replaced with the actual answer from your documents."
+    },
+    {
+      "question": "What are the key points mentioned in the documentation?",
+      "ground_truth": "Replace with actual expected answer from your documents."
+    },
+    {
+      "question": "Are there any important dates or deadlines mentioned?",
+      "ground_truth": "Replace with actual expected answer from your documents."
+    }
+  ],
+  "instructions": [
+    "Replace the questions and ground_truths above with real Q&A pairs from YOUR documents.",
+    "Aim for 10-20 diverse test queries covering different topics in your docs.",
+    "The 'ground_truth' is the ideal answer — used to score answer relevancy.",
+    "Add more queries for better evaluation coverage.",
+    "Example domains: policies, technical docs, FAQs, product manuals, etc."
+  ]
+}

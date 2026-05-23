@@ -1,0 +1,332 @@
+# 🚀 COMPLETE SETUP GUIDE — Ask My Docs
+# Zero to working demo, step by step.
+# Read every step. Don't skip ahead.
+# ══════════════════════════════════════════════════════════════════
+
+═══════════════════════════════════════════════════════════════════
+STEP 0 — WHAT YOU NEED BEFORE STARTING
+═══════════════════════════════════════════════════════════════════
+
+Install these first (links below):
+
+1. Python 3.11
+   Download: https://www.python.org/downloads/
+   ✅ Check: open Terminal → type: python --version
+   Should say Python 3.11.x
+
+2. Git
+   Download: https://git-scm.com/downloads
+   ✅ Check: git --version
+
+3. VS Code (recommended editor)
+   Download: https://code.visualstudio.com/
+
+4. OpenAI API Key
+   Sign up: https://platform.openai.com/
+   → Top right → "API Keys" → "Create new secret key"
+   → Copy it. Looks like: sk-proj-xxxxxxxxxxxxxxxx
+   ⚠️  You need at least $5 in credits. Add via billing settings.
+
+═══════════════════════════════════════════════════════════════════
+STEP 1 — DOWNLOAD THE PROJECT
+═══════════════════════════════════════════════════════════════════
+
+Option A — If you have the zip file:
+  1. Unzip it somewhere easy, like your Desktop
+  2. You'll have a folder called "ask-my-docs"
+
+Option B — Copy files manually:
+  1. Create a folder called "ask-my-docs" on your Desktop
+  2. Recreate the folder structure shown in README.md
+  3. Copy each file into the right folder
+
+After this step, your folder should look like:
+  ask-my-docs/
+  ├── src/
+  ├── data/
+  ├── tests/
+  ├── scripts/
+  ├── frontend/
+  ├── requirements.txt
+  ├── README.md
+  └── .env.example
+
+═══════════════════════════════════════════════════════════════════
+STEP 2 — OPEN THE PROJECT IN TERMINAL
+═══════════════════════════════════════════════════════════════════
+
+On Mac:
+  1. Open "Terminal" (search in Spotlight: Cmd+Space → type Terminal)
+  2. Type: cd ~/Desktop/ask-my-docs
+  3. Press Enter
+
+On Windows:
+  1. Open "Command Prompt" or "PowerShell"
+     (Search: Start → type "cmd" or "powershell")
+  2. Type: cd C:\Users\YourName\Desktop\ask-my-docs
+  3. Press Enter
+
+You should now be inside the project folder.
+✅ Check: type "ls" (Mac) or "dir" (Windows) — you should see the files.
+
+═══════════════════════════════════════════════════════════════════
+STEP 3 — CREATE A VIRTUAL ENVIRONMENT
+═══════════════════════════════════════════════════════════════════
+
+A virtual environment keeps this project's packages separate from
+everything else on your computer. Always do this.
+
+Run these commands one at a time (press Enter after each):
+
+  python -m venv venv
+
+Then activate it:
+  Mac/Linux:  source venv/bin/activate
+  Windows:    venv\Scripts\activate
+
+✅ You'll know it worked when your terminal shows (venv) at the start
+   of the line, like: (venv) Desktop/ask-my-docs $
+
+═══════════════════════════════════════════════════════════════════
+STEP 4 — INSTALL DEPENDENCIES
+═══════════════════════════════════════════════════════════════════
+
+Make sure (venv) is showing, then run:
+
+  pip install -r requirements.txt
+
+⏳ This takes 3–10 minutes. It downloads ~500MB of AI libraries.
+   You'll see a lot of text scrolling. That's normal.
+
+✅ Done when you see: Successfully installed [list of packages]
+
+If you see any red "ERROR" text, run:
+  pip install --upgrade pip
+  pip install -r requirements.txt
+
+═══════════════════════════════════════════════════════════════════
+STEP 5 — SET YOUR API KEY
+═══════════════════════════════════════════════════════════════════
+
+1. In the ask-my-docs folder, find the file called ".env.example"
+   (Note: on Mac/Linux this file may be hidden. In VS Code you'll see it.)
+
+2. Make a copy of it and rename the copy to just: .env
+   Mac/Linux terminal: cp .env.example .env
+   Windows terminal:   copy .env.example .env
+
+3. Open .env in VS Code (or any text editor)
+
+4. Find this line:
+   OPENAI_API_KEY=sk-your-openai-api-key-here
+
+5. Replace "sk-your-openai-api-key-here" with your actual API key:
+   OPENAI_API_KEY=sk-proj-abc123yourrealkeyhere
+
+6. Save the file.
+
+⚠️  IMPORTANT: Never share the .env file or upload it to GitHub.
+    The .gitignore file already excludes it.
+
+═══════════════════════════════════════════════════════════════════
+STEP 6 — ADD YOUR DOCUMENTS
+═══════════════════════════════════════════════════════════════════
+
+The system comes with a sample document (acme_policies.md) so you
+can test immediately. But for your own project, add YOUR docs:
+
+1. Navigate to: ask-my-docs/data/sample_docs/
+
+2. Drop any of these file types in:
+   - PDF files (.pdf)
+   - Text files (.txt)
+   - Markdown files (.md)
+
+3. Example documents that work well:
+   - Company policies or handbooks
+   - Product documentation
+   - Research papers
+   - FAQ documents
+   - Technical manuals
+
+For your resume demo: Use the included sample docs first, then
+swap in something domain-specific (e.g., CS course notes, a
+company's public documentation, Wikipedia articles on a topic).
+
+═══════════════════════════════════════════════════════════════════
+STEP 7 — RUN THE INGESTION PIPELINE
+═══════════════════════════════════════════════════════════════════
+
+This reads your documents, splits them into chunks, generates
+embeddings, and builds the search indexes.
+
+Make sure (venv) is active, then run:
+
+  python scripts/ingest_docs.py
+
+You'll see output like:
+  [1/3] Loading documents...
+  Loaded 1 documents
+  [2/3] Chunking documents...
+  Created 23 chunks
+  [3/3] Building indexes...
+  FAISS index built: 23 vectors
+  BM25 index built: 23 documents
+  ✅ INGESTION COMPLETE!
+
+⏳ First run downloads the embedding model (~90MB). Takes 2-3 min.
+   Subsequent runs are much faster.
+
+New data folders are created:
+  data/faiss_index/   ← vector search index
+  data/bm25_index.pkl ← keyword search index
+
+═══════════════════════════════════════════════════════════════════
+STEP 8 — START THE API SERVER
+═══════════════════════════════════════════════════════════════════
+
+Run this command:
+
+  uvicorn src.api.main:app --reload --port 8000
+
+You'll see:
+  INFO:     Uvicorn running on http://0.0.0.0:8000
+  INFO:     Application startup complete.
+
+✅ The API is now running! Leave this terminal window open.
+
+You can also open the interactive API docs in your browser:
+  http://localhost:8000/docs
+  (This is free auto-documentation — great to show in interviews!)
+
+═══════════════════════════════════════════════════════════════════
+STEP 9 — OPEN THE CHAT UI
+═══════════════════════════════════════════════════════════════════
+
+Open a NEW terminal window (keep the API running in the first one).
+
+Navigate to the project again and run:
+  python -m http.server 3000 --directory frontend
+
+Then open your browser and go to:
+  http://localhost:3000
+
+You should see the "Ask My Docs" chat interface!
+
+Type a question like: "What is the return policy?"
+
+The system will:
+1. Search via BM25 (keyword match)
+2. Search via FAISS (semantic match)
+3. Fuse results with RRF
+4. Rerank with cross-encoder
+5. Generate answer with GPT-4o-mini
+6. Enforce citations
+7. Show you the answer with [Source: ...] references
+
+═══════════════════════════════════════════════════════════════════
+STEP 10 — RUN THE TESTS
+═══════════════════════════════════════════════════════════════════
+
+In a terminal with (venv) active:
+
+  pytest tests/ -v
+
+You'll see each test pass or fail:
+  tests/test_retrieval.py::TestChunker::test_chunk_short_text PASSED
+  tests/test_retrieval.py::TestBM25Retriever::test_build_and_search PASSED
+  ...
+
+✅ All tests should pass. This proves the system works correctly.
+
+═══════════════════════════════════════════════════════════════════
+STEP 11 — PUSH TO GITHUB (for CI/CD)
+═══════════════════════════════════════════════════════════════════
+
+This is what makes it resume-worthy — the CI pipeline runs
+automatically on every code change.
+
+1. Create a GitHub account: https://github.com
+2. Create a new repository called "ask-my-docs" (make it public)
+
+3. In your terminal (with venv active):
+   git init
+   git add .
+   git commit -m "Initial commit: Production RAG system"
+   git remote add origin https://github.com/YOUR_USERNAME/ask-my-docs.git
+   git push -u origin main
+
+4. Add your OpenAI key as a GitHub Secret:
+   → Go to your repo on GitHub
+   → Settings → Secrets and variables → Actions
+   → New repository secret
+   → Name: OPENAI_API_KEY
+   → Value: sk-proj-your-key-here
+   → Click "Add secret"
+
+5. The GitHub Actions workflow (.github/workflows/eval_ci.yml) will
+   now run automatically on every push!
+   → Go to: github.com/YOUR_USERNAME/ask-my-docs/actions
+   → Watch the pipeline run
+
+═══════════════════════════════════════════════════════════════════
+STEP 12 — VERIFY EVERYTHING WORKS
+═══════════════════════════════════════════════════════════════════
+
+Full checklist:
+  [ ] python scripts/ingest_docs.py   → "INGESTION COMPLETE"
+  [ ] uvicorn src.api.main:app --reload → API running on :8000
+  [ ] http://localhost:8000/docs       → API docs visible
+  [ ] http://localhost:3000            → Chat UI visible
+  [ ] Ask a question → get answer with [Source: ...] citations
+  [ ] pytest tests/ -v                 → All tests pass
+  [ ] GitHub repo created & CI running → Green checkmark in Actions
+
+═══════════════════════════════════════════════════════════════════
+TROUBLESHOOTING
+═══════════════════════════════════════════════════════════════════
+
+"ModuleNotFoundError" → Did you activate (venv)? Run:
+  source venv/bin/activate  (Mac)
+  venv\Scripts\activate      (Windows)
+
+"No documents indexed" → Run ingestion first:
+  python scripts/ingest_docs.py
+
+"openai.AuthenticationError" → Check your .env file:
+  - Is the key correct? (starts with sk-)
+  - Did you save the file?
+  - Is there a space before/after the key?
+
+"Port 8000 already in use" → Use a different port:
+  uvicorn src.api.main:app --reload --port 8001
+  (Then update API_BASE in frontend/index.html to :8001)
+
+"CORS error" in browser → Normal. The frontend must be served
+  via http-server, not opened as a file://
+
+Slow first run → Expected. Models download once, then cache.
+
+═══════════════════════════════════════════════════════════════════
+WHAT TO SAY IN INTERVIEWS
+═══════════════════════════════════════════════════════════════════
+
+"I built a production RAG system featuring hybrid retrieval —
+combining BM25 sparse retrieval for keyword accuracy with FAISS
+dense vector search for semantic understanding. The two ranked
+lists are fused using Reciprocal Rank Fusion without requiring
+score normalization. I added a cross-encoder reranking stage using
+ms-marco-MiniLM-L-6-v2, which dramatically improves precision by
+evaluating query-document pairs jointly. The system enforces
+citations on every response and includes an automated evaluation
+pipeline using RAGAS metrics — faithfulness, answer relevancy,
+and context precision — that gates every pull request in CI."
+
+Key concepts to know:
+  - RAG = Retrieval Augmented Generation
+  - BM25 = keyword-based ranking (TF-IDF family)
+  - Vector search = semantic similarity via embeddings
+  - RRF = rank fusion without score normalization
+  - Cross-encoder = joint query+doc scoring for reranking
+  - RAGAS = RAG evaluation framework
+  - Faithfulness = answer grounded in context (no hallucination)

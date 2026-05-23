@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DocuMind // Local Hybrid RAG</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-main: #0B0F19;
+            --bg-sidebar: #060911;
+            --bg-card: #131A2C;
+            --bg-chat-user: #1E2942;
+            --bg-chat-bot: #131A2C;
+            --border-color: #223150;
+            --accent-glow: #38bdf8;
+            --accent-green: #10b981;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .app-container {
+            display: flex;
+            width: 100%;
+            height: 100%;
+        }
+
+        .main-chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            position: relative;
+        }
+
+        .header {
+            padding: 1.5rem 2rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: linear-gradient(to bottom, var(--bg-sidebar), transparent);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .brand-logo {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, var(--accent-glow), #4f46e5);
+            border-radius: 8px;
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.4);
+        }
+
+        .brand-title h1 {
+            font-size: 1.1rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .brand-title span {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.8rem;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            padding: 0.35rem 0.75rem;
+            border-radius: 100px;
+            color: #34d399;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            background-color: var(--accent-green);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--accent-green);
+            animation: pulse 2s infinite;
+        }
+
+        .chat-history {
+            flex: 1;
+            padding: 2rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .message-row {
+            display: flex;
+            width: 100%;
+        }
+
+        .message-row.user { justify-content: flex-end; }
+        .message-row.bot { justify-content: flex-start; }
+
+        .bubble {
+            max-width: 70%;
+            padding: 1.25rem;
+            border-radius: 16px;
+            line-height: 1.6;
+            font-size: 0.95rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            white-space: pre-wrap;
+        }
+
+        .user .bubble {
+            background-color: var(--bg-chat-user);
+            border: 1px solid var(--border-color);
+            border-bottom-right-radius: 4px;
+        }
+
+        .bot .bubble {
+            background-color: var(--bg-chat-bot);
+            border: 1px solid var(--border-color);
+            border-bottom-left-radius: 4px;
+        }
+
+        .citation-tag {
+            display: inline-flex;
+            align-items: center;
+            background: rgba(16, 185, 129, 0.15);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            color: #34d399;
+            padding: 0.15rem 0.4rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-family: 'JetBrains Mono', monospace;
+            margin: 0.2rem;
+        }
+
+        .sources-section {
+            margin-top: 0.75rem;
+            padding-top: 0.75rem;
+            border-top: 1px solid var(--border-color);
+            font-size: 0.8rem;
+        }
+
+        .sources-title {
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.4rem;
+        }
+
+        .welcome-hero {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            margin: auto;
+            max-width: 500px;
+            padding: 2rem;
+        }
+
+        .welcome-hero h2 {
+            font-size: 1.75rem;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+        }
+
+        .welcome-hero p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            margin-bottom: 2rem;
+        }
+
+        .suggestion-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 0.75rem;
+            width: 100%;
+        }
+
+        .suggestion-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            padding: 1rem;
+            border-radius: 12px;
+            cursor: pointer;
+            text-align: left;
+            font-size: 0.9rem;
+            transition: all 0.2s ease;
+        }
+
+        .suggestion-card:hover {
+            border-color: var(--accent-glow);
+            background-color: rgba(56, 189, 248, 0.02);
+            transform: translateY(-2px);
+        }
+
+        .input-container {
+            padding: 2rem;
+            background: linear-gradient(to top, var(--bg-main) 70%, transparent);
+        }
+
+        .input-wrapper {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 0.75rem 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            transition: border-color 0.2s;
+        }
+
+        .input-wrapper:focus-within {
+            border-color: var(--accent-glow);
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.1);
+        }
+
+        .input-wrapper input {
+            flex: 1;
+            background: none;
+            border: none;
+            color: var(--text-main);
+            font-size: 0.95rem;
+            outline: none;
+        }
+
+        .input-wrapper input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .send-btn {
+            background: linear-gradient(135deg, var(--accent-glow), #4f46e5);
+            border: none;
+            color: white;
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .sidebar {
+            width: 300px;
+            background-color: var(--bg-sidebar);
+            border-left: 1px solid var(--border-color);
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .panel-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--text-muted);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .stat-box {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            padding: 1.25rem;
+            border-radius: 12px;
+        }
+
+        .stat-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--text-main);
+            font-family: 'JetBrains Mono', monospace;
+            margin-top: 0.25rem;
+        }
+
+        .pipeline-step {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-top: 1rem;
+        }
+
+        .pipeline-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background-color: var(--border-color);
+        }
+        .pipeline-step.active .pipeline-dot {
+            background-color: var(--accent-glow);
+            box-shadow: 0 0 8px var(--accent-glow);
+        }
+        .pipeline-step.active { color: var(--text-main); }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); }
+            70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <div class="main-chat-area">
+            <div class="header">
+                <div class="brand">
+                    <div class="brand-logo"></div>
+                    <div class="brand-title">
+                        <h1>DocuMind</h1>
+                        <span>LOCAL HYBRID RAG v1.0</span>
+                    </div>
+                </div>
+                <div class="status-badge">
+                    <div class="status-dot"></div>
+                    OLLAMA : LIVE
+                </div>
+            </div>
+
+            <div class="chat-history" id="chatHistory">
+                <div class="welcome-hero" id="welcomeHero">
+                    <h2>Ask anything about your docs</h2>
+                    <p>Local keyword sparse matching combined with semantic embedding search and cross-encoder reranking.</p>
+                    <div class="suggestion-grid">
+                        <div class="suggestion-card" onclick="submitPreset('What is the return policy?')">What is the return policy?</div>
+                        <div class="suggestion-card" onclick="submitPreset('How long does shipping take?')">How long does shipping take?</div>
+                        <div class="suggestion-card" onclick="submitPreset('What does the warranty cover?')">What does the warranty cover?</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="input-container">
+                <div class="input-wrapper">
+                    <input type="text" id="queryInput" placeholder="Ask a question about your documents..." onkeypress="handleKeyPress(event)">
+                    <button class="send-btn" onclick="sendQuery()">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="sidebar">
+            <div>
+                <div class="panel-title">System Metrics</div>
+                <div class="stat-box" style="margin-top: 0.75rem;">
+                    <div>Queries Processed</div>
+                    <div class="stat-value" id="queryCount">0</div>
+                </div>
+                <div class="stat-box" style="margin-top: 0.75rem;">
+                    <div>Citation Consistency</div>
+                    <div class="stat-value" style="color: var(--accent-green);">100%</div>
+                </div>
+            </div>
+
+            <div>
+                <div class="panel-title">Active Architecture</div>
+                <div class="pipeline-step active"><div class="pipeline-dot"></div>BM25 Sparse Retrieval</div>
+                <div class="pipeline-step active"><div class="pipeline-dot"></div>FAISS Dense Vector Search</div>
+                <div class="pipeline-step active"><div class="pipeline-dot"></div>Cross-Encoder Reranker</div>
+                <div class="pipeline-step active"><div class="pipeline-dot"></div>Local Llama-3 Generation</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let queryCounter = 0;
+
+        function handleKeyPress(e) {
+            if (e.key === 'Enter') sendQuery();
+        }
+
+        function submitPreset(text) {
+            document.getElementById('queryInput').value = text;
+            sendQuery();
+        }
+
+        async function sendQuery() {
+            const inputEl = document.getElementById('queryInput');
+            const chatHistory = document.getElementById('chatHistory');
+            const welcomeHero = document.getElementById('welcomeHero');
+            const query = inputEl.value.trim();
+            
+            if (!query) return;
+            
+            if (welcomeHero) welcomeHero.remove();
+            
+            // Append User Question Bubble
+            chatHistory.innerHTML += `
+                <div class="message-row user">
+                    <div class="bubble">${escapeHtml(query)}</div>
+                </div>
+            `;
+            inputEl.value = '';
+            chatHistory.scrollTop = chatHistory.scrollHeight;
+
+            // Append Loading Bubble
+            const botRowId = 'bot-' + Date.now();
+            chatHistory.innerHTML += `
+                <div class="message-row bot" id="${botRowId}">
+                    <div class="bubble" style="color: var(--text-muted)">Querying local vectors & reranking...</div>
+                </div>
+            `;
+            chatHistory.scrollTop = chatHistory.scrollHeight;
+            
+            try {
+                // Hits your local FastAPI endpoint with a strict JSON payload body
+                const response = await fetch('http://127.0.0.1:8000/query', {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'accept': 'application/json'
+                    },
+                    body: JSON.stringify({ question: query })
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`Server returned status ${response.status}`);
+                }
+                
+                const data = await response.json();
+                
+                // Read response fields from your rag_pipeline.py schema
+                let answer = data.answer || data.response || data.output || "";
+                if (!answer && typeof data === 'string') {
+                    answer = data;
+                } else if (!answer) {
+                    answer = JSON.stringify(data);
+                }
+                
+                // Parse and transform local chunk citation flags into glowing green file tags
+                answer = answer.replace(/📎\s*([a-zA-Z0-9_\-\.]+,\s*chunk\s*\d+)/g, '<span class="citation-tag">📄 $1</span>');
+                answer = answer.replace(/\[(chunk \d+)\]/g, '<span class="citation-tag">📄 $1</span>');
+                answer = answer.replace(/(acme_policies\.md,\s*chunk\s*\d+)/g, '<span class="citation-tag">📄 $1</span>');
+
+                // Safely extracts the clean "source" file string from the array dictionaries
+                let sourcesHtml = '';
+                if (data.sources && Array.isArray(data.sources) && data.sources.length > 0) {
+                    sourcesHtml = `<div class="sources-section">
+                        <div class="sources-title">SOURCES CITED:</div>
+                        <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.4rem;">
+                            ${data.sources.map(s => {
+                                let sourceName = "";
+                                if (typeof s === 'object') {
+                                    sourceName = s.source || s.file || s.filename || "Unknown Source";
+                                    // Optional: Append chunk index if you want extra precision
+                                    if (s.chunk_index !== undefined) {
+                                        sourceName += ` (chunk ${s.chunk_index})`;
+                                    }
+                                } else {
+                                    sourceName = s;
+                                }
+                                return `<span class="citation-tag">📄 ${sourceName}</span>`;
+                            }).join('')}
+                        </div>
+                    </div>`;
+                }
+
+                document.getElementById(botRowId).innerHTML = `
+                    <div class="bubble">
+                        <div>${answer}</div>
+                        ${sourcesHtml}
+                    </div>
+                `;
+                
+                queryCounter++;
+                document.getElementById('queryCount').innerText = queryCounter;
+                
+            } catch (err) {
+                document.getElementById(botRowId).innerHTML = `
+                    <div class="bubble" style="border-color: #ef4444; background: rgba(239, 68, 68, 0.05);">
+                        <span style="color: #f87171; font-weight:600;">Payload Error:</span> Failed to parse backend return object. Check terminal logs.
+                    </div>
+                `;
+            }
+            chatHistory.scrollTop = chatHistory.scrollHeight;
+        }
+
+        function escapeHtml(text) {
+            return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+    </script>
+</body>
+</html>

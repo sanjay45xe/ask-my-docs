@@ -1,0 +1,89 @@
+name: RAG Evaluation Gate
+
+# Runs on every pull request and push to main
+# Fails the PR if evaluation scores drop below thresholds
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  evaluate:
+    name: Run RAG Evaluation
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Check out the repository
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # 2. Set up Python
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      # 3. Install dependencies
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      # 4. Run unit tests first (fast feedback)
+      - name: Run unit tests
+        run: pytest tests/ -v --tb=short
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+
+      # 5. Ingest sample documents to build test index
+      - name: Ingest sample documents
+        run: python scripts/ingest_docs.py --docs_dir data/sample_docs
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+
+      # 6. Run evaluation and save results
+      - name: Run RAG evaluation
+        run: python scripts/run_eval.py --output eval_results.json
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          # Evaluation thresholds (from .env defaults)
+          EVAL_FAITHFULNESS_THRESHOLD: "0.85"
+          EVAL_RELEVANCY_THRESHOLD: "0.80"
+          EVAL_CONTEXT_PRECISION_THRESHOLD: "0.75"
+          EVAL_CITATION_RATE_THRESHOLD: "0.95"
+
+      # 7. Upload evaluation results as an artifact (viewable in GitHub UI)
+      - name: Upload eval results
+        uses: actions/upload-artifact@v4
+        if: always()  # Upload even if evaluation fails
+        with:
+          name: evaluation-results
+          path: eval_results.json
+          retention-days: 30
+
+      # 8. Post results as a PR comment (optional but impressive)
+      - name: Comment eval results on PR
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const results = JSON.parse(fs.readFileSync('eval_results.json', 'utf8'));
+            const metrics = results.metrics;
+            const status = results.overall_passed ? '✅ All checks passed' : '❌ Some checks failed';
+
+            const rows = Object.entries(metrics)
+              .map(([name, data]) => {
+                const icon = data.passed ? '✅' : '❌';
+                return `| ${icon} | ${name} | ${data.score.toFixed(3)} | ${data.threshold} |`;
+              })
+              .join('\n');
+
+            const body = `## RAG Evaluation Results\n\n${status}\n\n| | Metric | Score | Threshold |\n|---|---|---|---|\n${rows}\n\n_Queries evaluated: ${results.num_queries}_`;
+
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: body
+            });
